@@ -542,7 +542,7 @@
       <div class="brand-monogram">FA</div>
       <div>
         <span class="brand-title">Fiducia Analytics · Zona Oeste RJ</span>
-        <span class="brand-sub">Atualizado em 27/11/2026, 07:45:32</span>
+        <span class="brand-sub">Atualizado em 28/11/2026, 17:42:19</span>
       </div>
     </a>
   </div>
@@ -571,6 +571,10 @@
 
   <div class="top-actions">
     <span id="tempBadge" style="display:none;background:var(--color-accent-tint);color:var(--color-accent);padding:4px 9px;border-radius:6px;font-family:var(--font-mono);font-size:11px;font-weight:600"></span>
+    <button class="btn-stock" id="btnGen24h" style="display:none" onclick="gerarSenha24hAgora()" title="Gerar nova senha temporária válida por 24 horas">
+      <svg class="ico" viewBox="0 0 24 24"><circle cx="7.5" cy="15.5" r="5.5"/><path d="m21 2-9.6 9.6"/><path d="m15.5 7.5 3 3L22 7l-3-3"/></svg>
+      <span>Senha 24h</span>
+    </button>
     <button class="btn-stock btn-ink" onclick="abrirPopupBusca()">
       <svg class="ico" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><line x1="7" y1="9" x2="17" y2="9"/><line x1="7" y1="13" x2="17" y2="13"/><line x1="7" y1="17" x2="12" y2="17"/></svg>
       <span>Catálogo (<span id="topResCount">0</span>)</span>
@@ -791,13 +795,51 @@ function recalcularLucroItem(d) {
 
 // ================= AUTENTICAÇÃO =================
 const PASS_MASTER = '12ri2026';
-const PASS_TEMP_24H = 'imoveis24h';
-const TEMP_EXPIRES_AT = new Date('2026-11-28T21:00:00-03:00').getTime();
+const PASS_TEMP_LIST = ['fiducia24h', 'imoveis24h', 'fa24-2811'];
+const TEMP_EXPIRES_AT = new Date('2026-11-29T18:00:00-03:00').getTime();
+
+function signToken24h(expHour) {
+  const s = 'FA_ROYAL_2026_' + expHour;
+  let h = 2166136261;
+  for (let i = 0; i < s.length; i++) {
+    h ^= s.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return (h >>> 0).toString(36).toUpperCase().slice(-4).padStart(4, '0');
+}
+
+function criarToken24h(nowMs = Date.now()) {
+  const expHour = Math.ceil((nowMs + 24 * 3600000) / 3600000);
+  const code = expHour.toString(36).toUpperCase();
+  return { token: `FA24-${code}-${signToken24h(code)}`, expMs: expHour * 3600000 };
+}
+
+function validarToken24h(input) {
+  const v = (input || '').trim();
+  if (PASS_TEMP_LIST.includes(v.toLowerCase())) {
+    return Date.now() < TEMP_EXPIRES_AT ? TEMP_EXPIRES_AT : -1;
+  }
+  const m = v.toUpperCase().match(/^FA24-([A-Z0-9]{3,6})-([A-Z0-9]{4})$/);
+  if (!m) return 0;
+  if (signToken24h(m[1]) !== m[2]) return 0;
+  const expMs = parseInt(m[1], 36) * 3600000;
+  return Date.now() < expMs ? expMs : -1;
+}
+
+window.gerarSenha24hAgora = function() {
+  const { token, expMs } = criarToken24h();
+  const dtStr = new Date(expMs).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(token).catch(() => {});
+  }
+  prompt(`Nova senha de 24h gerada (válida até ${dtStr}).\nCopie o código abaixo para enviar ao convidado:`, token);
+};
 
 (function initAuth() {
   const gate = document.getElementById('authGate');
   const errEl = document.getElementById('authErr');
   const badge = document.getElementById('tempBadge');
+  const btnGen = document.getElementById('btnGen24h');
 
   function bloquear(msg) {
     localStorage.removeItem('12ri_auth');
@@ -805,6 +847,7 @@ const TEMP_EXPIRES_AT = new Date('2026-11-28T21:00:00-03:00').getTime();
     sessionStorage.removeItem('12ri_auth');
     sessionStorage.removeItem('12ri_auth_exp');
     badge.style.display = 'none';
+    if (btnGen) btnGen.style.display = 'none';
     document.getElementById('authPass').value = '';
     if (msg) { errEl.textContent = msg; errEl.style.display = 'block'; }
     else { errEl.style.display = 'none'; }
@@ -814,7 +857,13 @@ const TEMP_EXPIRES_AT = new Date('2026-11-28T21:00:00-03:00').getTime();
   function atualizarBadgeTemp() {
     const tipo = localStorage.getItem('12ri_auth') || sessionStorage.getItem('12ri_auth');
     const exp = +(localStorage.getItem('12ri_auth_exp') || sessionStorage.getItem('12ri_auth_exp') || 0);
+    if (tipo === 'master') {
+      badge.style.display = 'none';
+      if (btnGen) btnGen.style.display = 'inline-flex';
+      return true;
+    }
     if (tipo === 'temp') {
+      if (btnGen) btnGen.style.display = 'none';
       const rest = exp - Date.now();
       if (rest <= 0) { bloquear('Sessão temporária expirada.'); return false; }
       const h = Math.floor(rest / 3600000), m = Math.floor((rest % 3600000) / 60000);
@@ -825,7 +874,7 @@ const TEMP_EXPIRES_AT = new Date('2026-11-28T21:00:00-03:00').getTime();
   }
 
   const savedType = localStorage.getItem('12ri_auth') || sessionStorage.getItem('12ri_auth');
-  if (savedType === 'master') gate.style.display = 'none';
+  if (savedType === 'master') { gate.style.display = 'none'; atualizarBadgeTemp(); }
   else if (savedType === 'temp' && atualizarBadgeTemp()) gate.style.display = 'none';
 
   document.getElementById('authForm').addEventListener('submit', e => {
@@ -835,18 +884,22 @@ const TEMP_EXPIRES_AT = new Date('2026-11-28T21:00:00-03:00').getTime();
     if (val === PASS_MASTER) {
       if (remember) localStorage.setItem('12ri_auth', 'master');
       sessionStorage.setItem('12ri_auth', 'master');
-      gate.style.display = 'none';
-      setTimeout(() => map.invalidateSize(), 100);
-    } else if (val === PASS_TEMP_24H) {
-      if (Date.now() >= TEMP_EXPIRES_AT) return bloquear('Chave temporária expirada.');
-      if (remember) { localStorage.setItem('12ri_auth', 'temp'); localStorage.setItem('12ri_auth_exp', String(TEMP_EXPIRES_AT)); }
-      sessionStorage.setItem('12ri_auth', 'temp'); sessionStorage.setItem('12ri_auth_exp', String(TEMP_EXPIRES_AT));
       atualizarBadgeTemp();
       gate.style.display = 'none';
       setTimeout(() => map.invalidateSize(), 100);
     } else {
-      errEl.textContent = 'Chave de acesso inválida.';
-      errEl.style.display = 'block';
+      const expMs = validarToken24h(val);
+      if (expMs === -1) return bloquear('Chave temporária de 24h expirada.');
+      if (expMs > 0) {
+        if (remember) { localStorage.setItem('12ri_auth', 'temp'); localStorage.setItem('12ri_auth_exp', String(expMs)); }
+        sessionStorage.setItem('12ri_auth', 'temp'); sessionStorage.setItem('12ri_auth_exp', String(expMs));
+        atualizarBadgeTemp();
+        gate.style.display = 'none';
+        setTimeout(() => map.invalidateSize(), 100);
+      } else {
+        errEl.textContent = 'Chave de acesso inválida.';
+        errEl.style.display = 'block';
+      }
     }
   });
   document.getElementById('btnLock').addEventListener('click', () => bloquear());
