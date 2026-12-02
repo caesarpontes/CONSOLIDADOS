@@ -149,6 +149,16 @@
   .v-ok  { background: var(--color-accent-tint); color: var(--color-accent); }
   .v-att { background: var(--color-amber-tint); color: var(--color-amber); }
   .v-no  { background: var(--color-ambas-tint); color: var(--color-ambas); }
+  .cd-strip {
+    margin-top: 7px; border-radius: 8px; padding: 6px 9px; font-size: 11px;
+    display: flex; justify-content: space-between; align-items: center; gap: 6px; flex-wrap: wrap;
+    border: 1px solid var(--color-rule); background: var(--color-paper);
+  }
+  .cd-strip b { font-family: var(--font-mono); font-size: 11.5px; }
+  .cd-strip.urg { background: var(--color-ambas-tint); border-color: rgba(220,38,38,.35); color: var(--color-ambas); }
+  .cd-strip.soon { background: var(--color-amber-tint); border-color: rgba(217,119,6,.35); color: var(--color-amber); }
+  .cd-strip.ok { background: var(--color-accent-tint); border-color: rgba(29,78,216,.25); color: var(--color-accent); }
+  .cd-btn { border: none; background: transparent; color: inherit; font-size: 11px; font-weight: 600; cursor: pointer; text-decoration: underline; padding: 0; }
   .empty-col { font-size: 12px; color: var(--color-muted); text-align: center; padding: 18px 8px; }
 
   /* ====== CALCULADORA DE VIABILIDADE ====== */
@@ -371,7 +381,7 @@
     <div class="brand-monogram">FA</div>
     <div style="min-width:0">
       <span class="brand-title">Fiducia Analytics · Kanban &amp; Viabilidade</span>
-      <span class="brand-sub">Funil de arrematação com cálculo de custo total e lucro líquido · Atualizado em 28/11/2026, 20:13:10</span>
+      <span class="brand-sub">Funil de arrematação com cálculo de custo total e lucro líquido · Atualizado em 02/12/2026, 16:26:23</span>
     </div>
   </a>
   <nav class="nav-strip">
@@ -467,11 +477,11 @@
           <div class="field"><label>Custo de desocupação <i>R$</i></label><input type="number" id="in_desoc" step="500"><small>Acordo ≈ R$ 6,5 mil · judicial ≈ R$ 8 mil (honorários + custas).</small></div>
           <div class="field"><label>Nível de reforma</label>
             <select id="in_ref">
-              <option value="0">Nenhuma (pronto para morar)</option>
-              <option value="400">Refresh · pintura, limpeza, reparos (R$ 400/m²)</option>
-              <option value="900">Leve · + pisos, louças, elétrica pontual (R$ 900/m²)</option>
-              <option value="1600">Média · cozinha e banheiro novos (R$ 1.600/m²)</option>
-              <option value="3000">Completa · troca de infraestrutura (R$ 3.000/m²)</option>
+              <option value="0">Nenhuma · pronto para morar (R$ 0/m²)</option>
+              <option value="120">Básico · pintura, massa, limpeza e reparos (R$ 120/m²)</option>
+              <option value="250">Leve · + piso vinílico/cerâmico e louças (R$ 250/m²)</option>
+              <option value="500">Média · cozinha, banheiro e revisão elétrica (R$ 500/m²)</option>
+              <option value="900">Pesada · imóvel depredado / troca geral (R$ 900/m²)</option>
             </select>
           </div>
           <div class="field"><label>Reforma estimada <i>R$</i></label><input type="number" id="in_reforma" step="500"><small>Calculada por m²; pode sobrescrever.</small></div>
@@ -541,7 +551,7 @@
           <li>Comissão de 5% do leiloeiro e regra dos 10% da avaliação para condomínio — editais e regras de venda da <a href="https://venda-imoveis.caixa.gov.br" target="_blank" rel="noopener">Caixa</a>.</li>
           <li>Corretagem de 6% em venda urbana — Tabela de honorários do <a href="https://www.creci-rj.gov.br" target="_blank" rel="noopener">CRECI-RJ</a>.</li>
           <li>Condomínio ≈ R$ 8/m² em Campo Grande e Zona Oeste — pesquisa Data Secovi Rio.</li>
-          <li>Reforma: leve R$ 900–1.800/m², média R$ 1.600–3.800/m², completa R$ 3.000–6.500/m² (mercado RJ 2025). Teto de referência: CUB R8-N Sinduscon-Rio ≈ R$ 2.381/m² (dez/2025).</li>
+          <li>Reforma (padrão investidor / revenda Zona Oeste RJ): básico/pintura R$ 120/m² (padrão inicial), leve R$ 250/m², média R$ 500/m², pesada R$ 900/m². Teto de obra nova: CUB R8-N Sinduscon-Rio ≈ R$ 2.381/m².</li>
           <li>Imissão na posse: liminar com prazo de 60 dias (Lei 9.514/97, art. 30); processo total de 3 a 12 meses.</li>
           <li>IR sobre ganho de capital 15% até R$ 5 mi — Lei 13.259/2016; benfeitorias comprovadas entram no custo.</li>
         </ol>
@@ -566,7 +576,7 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': 
 const PREMISSAS = {
   itbi: 3, cartorioPct: 2, cartorioMin: 3000, leiloeiro: 5, condM2: 8, condMin: 350,
   contasMes: 180, itens: 1500, conting: 10, corret: 6, ir: 15, meta: 20, cdi: 11,
-  mesesBase: 6, ref: 400, mesesDebCond: 12,
+  mesesBase: 6, ref: 120, mesesDebCond: 12,
   ocup: { livre: { custo: 0, meses: 0 }, acordo: { custo: 6500, meses: 2 }, judicial: { custo: 8000, meses: 8 } }
 };
 
@@ -671,6 +681,73 @@ function veredito(r, p) {
   return { cls: 'att', pill: 'v-att', nome: 'Atenção', score, txt: 'Supera a renda fixa, mas fica abaixo da sua meta — pouca margem para imprevistos.' };
 }
 
+/* ================= PRAZOS / CRONÔMETROS CAIXA ================= */
+const PRAZOS_KEY = 'fa_caixa_prazos';
+function getPrazos() { try { return JSON.parse(localStorage.getItem(PRAZOS_KEY) || '{}'); } catch (e) { return {}; } }
+function savePrazos(obj) { localStorage.setItem(PRAZOS_KEY, JSON.stringify(obj)); }
+function parsePrazoInput(txt) {
+  const s = (txt || '').trim();
+  if (!s) return null;
+  // Formato relativo: "2d 14h 30m" ou "14:30:00"
+  const rel = s.match(/^(?:(\d+)\s*d(?:ias?)?)?\s*(?:(\d{1,2})\s*(?:h|:)\s*(\d{1,2})(?::(\d{1,2}))?m?)?$/i);
+  if (rel && (rel[1] || rel[2])) {
+    const ms = (+rel[1] || 0) * 86400000 + (+rel[2] || 0) * 3600000 + (+rel[3] || 0) * 60000 + (+rel[4] || 0) * 1000;
+    if (ms > 0) return Date.now() + ms;
+  }
+  // Formato data BR: "07/12/2026 10:00" ou "07/12 10h"
+  const br = s.match(/(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?(?:\s*(?:[-–às]*)\s*(\d{1,2})(?:[:h](\d{2}))?)?/i);
+  if (br) {
+    const d = +br[1], mo = +br[2] - 1;
+    let y = br[3] ? +br[3] : new Date().getFullYear();
+    if (y < 100) y += 2000;
+    const h = br[4] != null ? +br[4] : 10, mi = br[5] != null ? +br[5] : 0;
+    const dt = new Date(y, mo, d, h, mi, 0);
+    if (!isNaN(dt.getTime())) return dt.getTime();
+  }
+  const iso = Date.parse(s);
+  return isNaN(iso) ? null : iso;
+}
+function fmtRestante(ms) {
+  if (ms <= 0) return 'ENCERRADO';
+  const s = Math.floor(ms / 1000);
+  const d = Math.floor(s / 86400), h = Math.floor((s % 86400) / 3600), m = Math.floor((s % 3600) / 60), sc = s % 60;
+  const p2 = n => String(n).padStart(2, '0');
+  return (d > 0 ? `${p2(d)}d ` : '') + `${p2(h)}:${p2(m)}:${p2(sc)}`;
+}
+function fmtDataCurta(ts) {
+  return new Date(ts).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+}
+window.definirPrazoKb = function (cxId, md) {
+  const pr = getPrazos();
+  const atualPr = pr[cxId] ? fmtDataCurta(pr[cxId].end) : '';
+  const resp = prompt(
+    `Informe a data/hora de encerramento na Caixa (ou tempo restante).\nExemplos:\n• 07/12/2026 10:00\n• 07/12 10h\n• 2d 14:30 (tempo restante)\n\nDeixe em branco para remover o cronômetro:`,
+    atualPr
+  );
+  if (resp === null) return;
+  if (!resp.trim()) { delete pr[cxId]; savePrazos(pr); renderKanban(); return; }
+  const ts = parsePrazoInput(resp);
+  if (!ts) { alert('Formato não reconhecido. Use ex.: 07/12/2026 10:00 ou 2d 14:30'); return; }
+  pr[cxId] = { end: ts, label: md || 'Caixa' };
+  savePrazos(pr);
+  renderKanban();
+};
+function atualizarRelogiosKb() {
+  const pr = getPrazos();
+  const now = Date.now();
+  document.querySelectorAll('[data-cd-id]').forEach(el => {
+    const id = el.getAttribute('data-cd-id');
+    const info = pr[id];
+    if (!info) return;
+    const rest = info.end - now;
+    const tEl = el.querySelector('.cd-time');
+    if (tEl) tEl.textContent = fmtRestante(rest);
+    el.classList.remove('urg', 'soon', 'ok');
+    el.classList.add(rest <= 86400000 ? 'urg' : rest <= 259200000 ? 'soon' : 'ok');
+  });
+}
+setInterval(atualizarRelogiosKb, 1000);
+
 /* ================= ESTADO / PERSISTÊNCIA ================= */
 const FAV_KEY = '12ri_kb_favs';
 const OVR_KEY = m => 'fa_viab_' + m;
@@ -678,7 +755,15 @@ function getKanbanFavs() { return new Set(JSON.parse(localStorage.getItem(FAV_KE
 function saveKanbanFavs(set) { localStorage.setItem(FAV_KEY, JSON.stringify([...set])); }
 function premissasDe(d) {
   const base = premissasPadrao(d);
-  try { return { ...base, ...(JSON.parse(localStorage.getItem(OVR_KEY(d.m)) || 'null') || {}) }; } catch (e) { return base; }
+  try {
+    const saved = JSON.parse(localStorage.getItem(OVR_KEY(d.m)) || 'null');
+    if (!saved) return base;
+    if (saved.refM2 === 400 && saved.reforma === (saved.area || 50) * 400) {
+      saved.refM2 = PREMISSAS.ref;
+      saved.reforma = (saved.area || 50) * PREMISSAS.ref;
+    }
+    return { ...base, ...saved };
+  } catch (e) { return base; }
 }
 const BY_MAT = new Map(DADOS.map(d => [String(d.m), d]));
 const VIAB = new Map();
@@ -764,6 +849,29 @@ function renderKanban() {
   function card(d) {
     const isFav = getKanbanFavs().has(String(d.m));
     const { r, v } = viabDe(d);
+    const pr = d.cx ? getPrazos()[d.cx.id] : null;
+    let cdHtml = '';
+    if (d.cx) {
+      if (pr) {
+        const rest = pr.end - Date.now();
+        const cls = rest <= 86400000 ? 'urg' : rest <= 259200000 ? 'soon' : 'ok';
+        cdHtml = `<div class="cd-strip ${cls}" data-cd-id="${esc(d.cx.id)}">
+          <span>⏱ <b class="cd-time">${fmtRestante(rest)}</b> · ${fmtDataCurta(pr.end)}</span>
+          <button class="cd-btn" onclick="definirPrazoKb('${esc(d.cx.id)}','${esc(d.cx.md)}')">Editar</button>
+        </div>`;
+      } else if (!/^Venda Direta Online$/i.test(d.cx.md || '')) {
+        cdHtml = `<div class="cd-strip">
+          <span style="color:var(--color-muted)">⏱ Cronômetro Caixa</span>
+          <button class="cd-btn" style="color:var(--color-accent)" onclick="definirPrazoKb('${esc(d.cx.id)}','${esc(d.cx.md)}')">+ Definir prazo</button>
+        </div>`;
+      }
+    } else if (d.u60 && d.ddc != null) {
+      const falta = Math.max(0, 60 - d.ddc);
+      cdHtml = `<div class="cd-strip ${falta <= 10 ? 'urg' : falta <= 20 ? 'soon' : 'ok'}">
+        <span>⏳ Janela legal 60d (Art. 27)</span>
+        <b>${falta > 0 ? 'Faltam ' + falta + 'd' : 'Vencendo agora'}</b>
+      </div>`;
+    }
     return `<div class="kb-card" draggable="true" ondragstart="dragKanban(event, '${d.m}')">
       <div class="kb-card-head">
         <span style="font-family:var(--font-mono);font-weight:600;font-size:12px">Mat. ${esc(d.m)}</span>
@@ -771,6 +879,7 @@ function renderKanban() {
       </div>
       <div class="kb-card-title">${esc(d.e)}</div>
       <div class="kb-card-sub"><b>${esc(d.b || 'RJ')}</b>${d.c ? ' · ' + esc(d.c) : ''}${d.cx ? ' · ' + esc(d.cx.md) : (d.u60 ? ' · consolidado há ' + d.ddc + 'd' : '')}</div>
+      ${cdHtml}
       <div class="kb-card-fin">
         <div><small>${d.cx ? 'Preço Caixa' : 'Lance estimado'}</small><b style="color:${d.cx ? 'var(--color-caixa)' : 'var(--color-ambas)'}">${brl(r.L)}</b></div>
         <div><small>Mercado</small><b style="color:var(--color-emerald)">${brl(r.V)}</b></div>

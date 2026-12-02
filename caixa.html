@@ -153,10 +153,11 @@
   /* BARRA DE FILTROS & ORDENAÇÃO CRESCENTE / DECRESCENTE */
   .toolbar {
     background: var(--color-cotton); border-radius: 12px; padding: 12px 14px;
-    display: grid; grid-template-columns: 2fr 1fr 1fr 1.3fr auto auto; gap: 10px; align-items: center;
+    display: flex; flex-wrap: wrap; gap: 9px; align-items: center;
     margin-bottom: 18px; box-shadow: var(--edge-stock), 0 1px 3px rgba(15, 23, 42, 0.03);
   }
-  @media (max-width: 1100px) { .toolbar { grid-template-columns: 1fr 1fr; } }
+  .toolbar > input[type=text] { flex: 2 1 240px; }
+  .toolbar > select { flex: 1 1 165px; }
   input[type=text], select {
     width: 100%; height: 38px; padding: 0 12px; border: 1px solid var(--color-rule-strong);
     border-radius: 8px; font-family: var(--font-sans); font-size: 13px; background: #fff; color: var(--color-ink); outline: none;
@@ -242,6 +243,39 @@
   th:hover { background: var(--color-paper-3); }
   td { padding: 10px 12px; border-bottom: 1px solid var(--color-rule); vertical-align: middle; }
   tr:hover { background: var(--color-paper); }
+
+  /* CRONÔMETRO REGRESSIVO CAIXA */
+  .cd-box {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+    border-radius: 8px; padding: 8px 11px; margin-bottom: 10px; font-size: 12px;
+    border: 1px solid var(--color-rule); background: var(--color-paper);
+  }
+  .cd-box b.cd-time { font-family: var(--font-mono); font-size: 13.5px; letter-spacing: 0.01em; }
+  .cd-box.cd-urg { background: rgba(220, 38, 38, 0.09); border-color: rgba(220, 38, 38, 0.35); color: #b91c1c; }
+  .cd-box.cd-soon { background: rgba(217, 119, 6, 0.10); border-color: rgba(217, 119, 6, 0.35); color: #b45309; }
+  .cd-box.cd-ok { background: var(--color-accent-tint); border-color: rgba(29, 78, 216, 0.25); color: var(--color-accent); }
+  .cd-box.cd-direct { background: var(--color-emerald-tint); border-color: rgba(5, 150, 105, 0.22); color: var(--color-emerald); }
+  .cd-link-btn {
+    border: 1px solid currentColor; background: rgba(255,255,255,0.75); color: inherit;
+    border-radius: 6px; padding: 3px 9px; font-size: 11px; font-weight: 600; cursor: pointer; white-space: nowrap;
+  }
+  .cd-link-btn:hover { background: #fff; }
+  .cd-modal-ov {
+    position: fixed; inset: 0; background: rgba(15, 23, 42, 0.5); z-index: 4000;
+    display: none; align-items: center; justify-content: center; padding: 16px; backdrop-filter: blur(3px);
+  }
+  .cd-modal-ov.open { display: flex; }
+  .cd-modal {
+    background: #fff; border-radius: 14px; width: 100%; max-width: 540px; max-height: 90vh; overflow-y: auto;
+    padding: 20px; box-shadow: 0 20px 50px rgba(15, 23, 42, 0.22);
+  }
+  .cd-modal h3 { margin: 0 0 6px; font-size: 16px; }
+  .cd-modal p { margin: 0 0 12px; font-size: 12.5px; color: var(--color-muted); line-height: 1.45; }
+  .cd-modal label { display: block; font-size: 12px; font-weight: 600; margin: 10px 0 4px; color: var(--color-ink-2); }
+  .cd-modal textarea {
+    width: 100%; min-height: 82px; padding: 9px 11px; border: 1px solid var(--color-rule-strong);
+    border-radius: 8px; font-family: var(--font-mono); font-size: 12px; resize: vertical;
+  }
 
   /*FA-MOBILE:START*/
   .fa-bottom-nav { display: none; }
@@ -360,7 +394,7 @@
     <div class="brand-monogram">FA</div>
     <div>
       <span class="brand-title">Fiducia Analytics · Oportunidades &amp; Leilões Caixa</span>
-      <span class="brand-sub">Leilão SFI · Venda Direta Online · Venda Online · Licitação Aberta · Atualizado em 28/11/2026, 20:13:10</span>
+      <span class="brand-sub">Leilão SFI · Venda Direta Online · Venda Online · Licitação Aberta · Atualizado em 02/12/2026, 16:26:23</span>
     </div>
   </a>
   <nav class="nav-strip">
@@ -434,6 +468,7 @@
     <select id="fOrdem" onchange="page=0;render()" style="font-weight:600">
       <option value="preco_asc">Preço Caixa: Ordem Crescente (Menor → Maior)</option>
       <option value="preco_desc">Preço Caixa: Ordem Decrescente (Maior → Menor)</option>
+      <option value="prazo_asc">Prazo / Cronômetro: Encerra Mais Rápido</option>
       <option value="desc_desc">Desconto %: Ordem Decrescente (Maior → Menor)</option>
       <option value="desc_asc">Desconto %: Ordem Crescente (Menor → Maior)</option>
       <option value="roi_desc">% de Lucro (ROI): Ordem Decrescente (Maior → Menor)</option>
@@ -445,6 +480,7 @@
       <option value="end_desc">Endereço: Ordem Alfabética (Z → A)</option>
     </select>
 
+    <button class="btn-stock" style="background:var(--color-accent-tint);color:var(--color-accent)" onclick="abrirModalPrazos()">⏱ Prazos / Editais</button>
     <button class="btn-stock" id="btnToggleModo" onclick="alternarModo()">Ver em Tabela</button>
     <button class="btn-stock" onclick="exportarCSV()">Exportar CSV</button>
     <button class="btn-stock" onclick="limparFiltros()">Limpar Filtros</button>
@@ -481,6 +517,33 @@
       </thead>
       <tbody id="tableBody"></tbody>
     </table>
+  </div>
+</div>
+
+<!-- MODAL DE PRAZOS / EDITAIS EM LOTE -->
+<div class="cd-modal-ov" id="modalPrazos" onclick="if(event.target===this)fecharModalPrazos()">
+  <div class="cd-modal">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:6px">
+      <h3>⏱ Cronômetros &amp; Prazos de Editais Caixa</h3>
+      <button class="btn-stock" style="height:30px;padding:0 10px" onclick="fecharModalPrazos()">Fechar</button>
+    </div>
+    <p>A planilha oficial da Caixa não traz data/hora de encerramento (e o site bloqueia robôs com CAPTCHA). Defina aqui o prazo de um edital em lote ou compartilhe seus cronômetros com a equipe — os relógios ficam sincronizados entre a Vitrine Caixa e o Kanban.</p>
+
+    <label>Data/hora de encerramento (ou tempo restante)</label>
+    <input type="text" id="loteData" placeholder="Ex.: 07/12/2026 10:00  ou  2d 14:30">
+
+    <label>Etiqueta do Edital / Etapa</label>
+    <input type="text" id="loteLabel" placeholder="Ex.: 2º Leilão SFI · Edital 0053/0226" value="Leilão SFI">
+
+    <label>Números dos imóveis Caixa (opcional — cole os IDs do PDF do edital; se deixar vazio, aplica aos imóveis filtrados na tela agora)</label>
+    <textarea id="loteIds" placeholder="Ex.: 8444425538401, 8787714782452... (pode colar texto inteiro do edital que extraímos os números de 13 dígitos automaticamente)"></textarea>
+
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
+      <button class="btn-stock btn-caixa" style="flex:1" onclick="aplicarPrazoLote()">Aplicar Cronômetro em Lote</button>
+      <button class="btn-stock" onclick="exportarPrazosEquipe()">Copiar Prazos p/ Equipe</button>
+      <button class="btn-stock" onclick="importarPrazosEquipe()">Importar Prazos</button>
+    </div>
+    <div id="loteStatus" style="font-size:12px;color:var(--color-emerald);margin-top:10px;font-weight:600"></div>
   </div>
 </div>
 
@@ -523,6 +586,111 @@ const PAGE_SIZE = 36;
 
 function getKanbanFavs() {
   return new Set(JSON.parse(localStorage.getItem('12ri_kb_favs') || '[]'));
+}
+const PRAZOS_KEY = 'fa_caixa_prazos';
+function getPrazos() { try { return JSON.parse(localStorage.getItem(PRAZOS_KEY) || '{}'); } catch (e) { return {}; } }
+function savePrazos(obj) { localStorage.setItem(PRAZOS_KEY, JSON.stringify(obj)); }
+function parsePrazoInput(txt) {
+  const s = (txt || '').trim();
+  if (!s) return null;
+  const rel = s.match(/^(?:(\d+)\s*d(?:ias?)?)?\s*(?:(\d{1,2})\s*(?:h|:)\s*(\d{1,2})(?::(\d{1,2}))?m?)?$/i);
+  if (rel && (rel[1] || rel[2])) {
+    const ms = (+rel[1] || 0) * 86400000 + (+rel[2] || 0) * 3600000 + (+rel[3] || 0) * 60000 + (+rel[4] || 0) * 1000;
+    if (ms > 0) return Date.now() + ms;
+  }
+  const br = s.match(/(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?(?:\s*(?:[-–às]*)\s*(\d{1,2})(?:[:h](\d{2}))?)?/i);
+  if (br) {
+    const d = +br[1], mo = +br[2] - 1;
+    let y = br[3] ? +br[3] : new Date().getFullYear();
+    if (y < 100) y += 2000;
+    const h = br[4] != null ? +br[4] : 10, mi = br[5] != null ? +br[5] : 0;
+    const dt = new Date(y, mo, d, h, mi, 0);
+    if (!isNaN(dt.getTime())) return dt.getTime();
+  }
+  const iso = Date.parse(s);
+  return isNaN(iso) ? null : iso;
+}
+function fmtRestante(ms) {
+  if (ms <= 0) return 'ENCERRADO';
+  const s = Math.floor(ms / 1000);
+  const d = Math.floor(s / 86400), h = Math.floor((s % 86400) / 3600), m = Math.floor((s % 3600) / 60), sc = s % 60;
+  const p2 = n => String(n).padStart(2, '0');
+  return (d > 0 ? `${p2(d)}d ` : '') + `${p2(h)}:${p2(m)}:${p2(sc)}`;
+}
+function fmtDataCurta(ts) {
+  return new Date(ts).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+}
+window.definirPrazoCaixa = function(id, md) {
+  const pr = getPrazos();
+  const atualPr = pr[id] ? fmtDataCurta(pr[id].end) : '';
+  const resp = prompt(
+    `Informe a data/hora de encerramento na Caixa (ou tempo restante).\nExemplos:\n• 07/12/2026 10:00\n• 07/12 10h\n• 2d 14:30 (tempo restante)\n\nDeixe em branco para remover:`,
+    atualPr
+  );
+  if (resp === null) return;
+  if (!resp.trim()) { delete pr[id]; savePrazos(pr); render(); return; }
+  const ts = parsePrazoInput(resp);
+  if (!ts) { alert('Formato não reconhecido. Use ex.: 07/12/2026 10:00 ou 2d 14:30'); return; }
+  pr[id] = { end: ts, label: md || 'Caixa' };
+  savePrazos(pr);
+  render();
+};
+window.abrirModalPrazos = function() {
+  document.getElementById('loteStatus').textContent = '';
+  document.getElementById('modalPrazos').classList.add('open');
+};
+window.fecharModalPrazos = function() {
+  document.getElementById('modalPrazos').classList.remove('open');
+};
+window.aplicarPrazoLote = function() {
+  const ts = parsePrazoInput(document.getElementById('loteData').value);
+  if (!ts) { alert('Informe uma data válida (ex.: 07/12/2026 10:00 ou 2d 14:30).'); return; }
+  const label = (document.getElementById('loteLabel').value || 'Edital Caixa').trim();
+  const rawIds = document.getElementById('loteIds').value.trim();
+  const pr = getPrazos();
+  let count = 0;
+  if (rawIds) {
+    const found = [...new Set(rawIds.match(/\d{12,14}/g) || [])];
+    if (!found.length) { alert('Nenhum número de imóvel Caixa (12–14 dígitos) encontrado no texto.'); return; }
+    found.forEach(id => { pr[id] = { end: ts, label }; count++; });
+  } else {
+    const lista = obterFiltrados();
+    if (!confirm(`Aplicar o prazo (${fmtDataCurta(ts)}) para todos os ${lista.length} imóveis atualmente filtrados na tela?`)) return;
+    lista.forEach(x => { pr[x.id] = { end: ts, label }; count++; });
+  }
+  savePrazos(pr);
+  document.getElementById('loteStatus').textContent = `✓ Cronômetro aplicado em ${count} imóveis (encerra em ${fmtDataCurta(ts)}).`;
+  render();
+};
+window.exportarPrazosEquipe = function() {
+  const txt = JSON.stringify(getPrazos());
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).catch(() => {});
+  prompt('Código de prazos copiado! Envie pelo WhatsApp para sua equipe importar:', txt);
+};
+window.importarPrazosEquipe = function() {
+  const txt = prompt('Cole aqui o código de prazos enviado pela equipe:');
+  if (!txt) return;
+  try {
+    const obj = JSON.parse(txt);
+    const merged = { ...getPrazos(), ...obj };
+    savePrazos(merged);
+    document.getElementById('loteStatus').textContent = `✓ ${Object.keys(obj).length} cronômetros importados com sucesso!`;
+    render();
+  } catch (e) { alert('Código inválido.'); }
+};
+function atualizarRelogiosCaixa() {
+  const pr = getPrazos();
+  const now = Date.now();
+  document.querySelectorAll('[data-cd-id]').forEach(el => {
+    const id = el.getAttribute('data-cd-id');
+    const info = pr[id];
+    if (!info) return;
+    const rest = info.end - now;
+    const tEl = el.querySelector('.cd-time');
+    if (tEl) tEl.textContent = fmtRestante(rest);
+    el.classList.remove('cd-urg', 'cd-soon', 'cd-ok');
+    el.classList.add(rest <= 86400000 ? 'cd-urg' : rest <= 259200000 ? 'cd-soon' : 'cd-ok');
+  });
 }
 window.toggleKanbanFav = function(key) {
   const favs = getKanbanFavs();
@@ -620,10 +788,16 @@ function obterFiltrados() {
     return true;
   });
 
+  const prazosMap = getPrazos();
   filtrados.sort((a, b) => {
     switch (ord) {
       case 'preco_asc':  return (a.pr ?? 1e12) - (b.pr ?? 1e12);
       case 'preco_desc': return (b.pr ?? -1) - (a.pr ?? -1);
+      case 'prazo_asc': {
+        const pa = prazosMap[a.id]?.end ?? 9e15;
+        const pb = prazosMap[b.id]?.end ?? 9e15;
+        return pa !== pb ? pa - pb : (a.pr ?? 1e12) - (b.pr ?? 1e12);
+      }
       case 'desc_desc':  return (b.ds ?? -1) - (a.ds ?? -1);
       case 'desc_asc':   return (a.ds ?? 999) - (b.ds ?? 999);
       case 'roi_desc':   return (b.lp ?? -999) - (a.lp ?? -999);
@@ -704,6 +878,31 @@ function render() {
             <strong style="color:var(--color-caixa);font-size:12.5px">À Venda no Site da Caixa</strong>
             <span class="badge-desconto">-${x.ds}% DESCONTO</span>
           </div>
+
+          ${(() => {
+            const pr = getPrazos()[x.id];
+            if (pr) {
+              const rest = pr.end - Date.now();
+              const cls = rest <= 86400000 ? 'cd-urg' : rest <= 259200000 ? 'cd-soon' : 'cd-ok';
+              return `<div class="cd-box ${cls}" data-cd-id="${x.id}">
+                <div>
+                  <span style="display:block;font-size:10.5px;opacity:.85">⏱ ${pr.label || x.md} · encerra ${fmtDataCurta(pr.end)}</span>
+                  <b class="cd-time">${fmtRestante(rest)}</b>
+                </div>
+                <button class="cd-link-btn" onclick="definirPrazoCaixa('${x.id}','${(x.md || '').replace(/'/g, '')}')">Editar prazo</button>
+              </div>`;
+            }
+            if (/^Venda Direta Online$/i.test(x.md || '')) {
+              return `<div class="cd-box cd-direct">
+                <span>⚡ Compra imediata (sem disputa por cronômetro)</span>
+                <button class="cd-link-btn" onclick="definirPrazoCaixa('${x.id}','${(x.md || '').replace(/'/g, '')}')">+ Lembrete</button>
+              </div>`;
+            }
+            return `<div class="cd-box">
+              <span style="color:var(--color-muted)">⏱ Cronômetro Caixa · defina após abrir o anúncio</span>
+              <button class="cd-link-btn" style="color:var(--color-accent)" onclick="definirPrazoCaixa('${x.id}','${(x.md || '').replace(/'/g, '')}')">+ Definir prazo</button>
+            </div>`;
+          })()}
 
           <img class="caixa-photo" src="https://venda-imoveis.caixa.gov.br/fotos/F${x.id}21.jpg" alt="Fotografia do imóvel na Caixa"
             onerror="this.style.display='none'">
@@ -855,6 +1054,7 @@ setInterval(() => {
   const m = String(Math.floor(seg / 60)).padStart(2, '0');
   const s = String(seg % 60).padStart(2, '0');
   document.getElementById('timerBadge').textContent = `${m}:${s}`;
+  atualizarRelogiosCaixa();
 }, 1000);
 
 function exportarCSV() {
